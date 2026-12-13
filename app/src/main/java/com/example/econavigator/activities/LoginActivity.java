@@ -12,14 +12,14 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.econavigator.R;
 import com.example.econavigator.firebase.FirebaseAuthManager;
-import com.example.econavigator.models.FirebaseStudent;
+import com.example.econavigator.models.AppUser;
 import com.example.econavigator.utils.SharedPrefsManager;
 
 public class LoginActivity extends AppCompatActivity {
 
     private EditText etEmail, etPassword;
     private Button btnLogin;
-    private TextView tvForgotPassword;
+    private TextView tvForgotPassword, tvRegister;
     private ProgressBar progressBar;
 
     private FirebaseAuthManager authManager;
@@ -56,10 +56,13 @@ public class LoginActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.et_password);
         btnLogin = findViewById(R.id.btn_login);
         tvForgotPassword = findViewById(R.id.tv_forgot_password);
+        tvRegister = findViewById(R.id.tv_register);
         progressBar = findViewById(R.id.progress_bar);
 
         btnLogin.setOnClickListener(v -> loginUser());
         tvForgotPassword.setOnClickListener(v -> showForgotPasswordDialog());
+        tvRegister.setOnClickListener(v ->
+                startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
     }
 
     private void loginUser() {
@@ -97,14 +100,14 @@ public class LoginActivity extends AppCompatActivity {
         // Вход через Firebase
         authManager.login(email, password, new FirebaseAuthManager.AuthCallback() {
             @Override
-            public void onSuccess(FirebaseStudent student) {
+            public void onSuccess(AppUser student) {
                 showLoading(false);
 
                 // ВАЖНО: Сохраняем данные студента локально
                 prefsManager.saveStudentData(
                         0, // ID не используется для Firebase
-                        student.getName(),
-                        student.getClassName(),
+                        student.getFullName(),
+                        student.getPlaceLabel(),
                         student.getPoints(),
                         student.getLevel()
                 );
@@ -134,8 +137,8 @@ public class LoginActivity extends AppCompatActivity {
                 String errorMessage;
                 if (error.contains("no user record") || error.contains("user not found")) {
                     errorMessage = "❌ Пользователь не найден";
-                } else if (error.contains("password is invalid") || error.contains("wrong password")) {
-                    errorMessage = "❌ Неверный пароль";
+                } else if (error.contains("credential") || error.contains("password is invalid") || error.contains("wrong password")) {
+                    errorMessage = "❌ Неверный email или пароль";
                 } else if (error.contains("network error") || error.contains("network")) {
                     errorMessage = "📡 Проверьте подключение к интернету";
                 } else if (error.contains("too many requests")) {
@@ -178,7 +181,7 @@ public class LoginActivity extends AppCompatActivity {
 
             authManager.resetPassword(email, new FirebaseAuthManager.AuthCallback() {
                 @Override
-                public void onSuccess(FirebaseStudent student) {
+                public void onSuccess(AppUser student) {
                     showLoading(false);
                     Toast.makeText(LoginActivity.this,
                             "✅ Письмо для сброса пароля отправлено на " + email,
@@ -211,6 +214,7 @@ public class LoginActivity extends AppCompatActivity {
         etEmail.setEnabled(!show);
         etPassword.setEnabled(!show);
         tvForgotPassword.setEnabled(!show);
+        tvRegister.setEnabled(!show);
     }
 
     private void goToMainActivity() {

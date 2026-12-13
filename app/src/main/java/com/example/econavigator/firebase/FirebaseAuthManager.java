@@ -10,7 +10,8 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
-import com.example.econavigator.models.FirebaseStudent;
+import com.example.econavigator.models.AppUser;
+import com.example.econavigator.utils.FirebaseConfig;
 import com.example.econavigator.utils.SharedPrefsManager;
 
 public class FirebaseAuthManager {
@@ -21,7 +22,7 @@ public class FirebaseAuthManager {
     private Context context;
 
     public interface AuthCallback {
-        void onSuccess(FirebaseStudent student);
+        void onSuccess(AppUser student);
         void onError(String error);
     }
 
@@ -29,9 +30,8 @@ public class FirebaseAuthManager {
         this.context = context;
         this.mAuth = FirebaseAuth.getInstance();
 
-        // Configure Firebase Database with your database URL
-        String databaseUrl = "https://inst-81b86-default-rtdb.europe-west1.firebasedatabase.app/";
-        FirebaseDatabase database = FirebaseDatabase.getInstance(databaseUrl);
+        // Адрес базы берём из одного места: FirebaseConfig
+        FirebaseDatabase database = FirebaseDatabase.getInstance(FirebaseConfig.DATABASE_URL);
         this.mDatabase = database.getReference();
     }
 
@@ -44,7 +44,9 @@ public class FirebaseAuthManager {
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
-                            loadStudentData(user.getUid(), callback);
+                            loadUserData(user.getUid(), callback);
+                        } else {
+                            callback.onError("Не удалось получить пользователя после входа");
                         }
                     } else {
                         String error = task.getException() != null ?
@@ -55,62 +57,104 @@ public class FirebaseAuthManager {
     }
 
     /**
-     * Регистрация нового ученика (только для админа)
+     * Данные формы регистрации.
      */
-    public void registerStudent(String email, String password, String name,
-                                String className, AuthCallback callback) {
-        mAuth.createUserWithEmailAndPassword(email, password)
+    public static class RegistrationData {
+        public String email;
+        public String password;
+        public String name;
+        public String surname;
+        public int age;
+        public String district;
+        public String address; // улица и дом (приватное поле)
+    }
+
+    /**
+     * Самостоятельная регистрация по email и паролю.
+     * Создаёт аккаунт, запись users/{uid}, публичный профиль для рейтинга
+     * и отправляет письмо для подтверждения email.
+     */
+    public void registerUser(RegistrationData data, AuthCallback callback) {
+        mAuth.createUserWithEmailAndPassword(data.email, data.password)
                 .addOnCompleteListener(task -> {
-                    if (task.isSuccessful()) {
-                        FirebaseUser user = mAuth.getCurrentUser();
-                        if (user != null) {
-                            // Создаём объект студента
-                            FirebaseStudent student = new FirebaseStudent(
-                                    user.getUid(), email, name, className, "student"
-                            );
-
-                            // Сохраняем в базу
-                            mDatabase.child("students").child(user.getUid())
-                                    .setValue(student)
-                                    .addOnCompleteListener(dbTask -> {
-                                        if (dbTask.isSuccessful()) {
-                                            // Инициализируем leaderboard для нового ученика
-                                            mDatabase.child("leaderboard").child(user.getUid())
-                                                    .setValue(0);
-
-                                            callback.onSuccess(student);
-                                        } else {
-                                            callback.onError("Ошибка сохранения в базу");
-                                        }
-                                    });
-                        }
-                    } else {
+                    if (!task.isSuccessful()) {
                         String error = task.getException() != null ?
                                 task.getException().getMessage() : "Ошибка регистрации";
                         callback.onError(error);
+                        return;
                     }
+
+                    FirebaseUser firebaseUser = mAuth.getCurrentUser();
+                    if (firebaseUser == null) {
+                        callback.onError("Не удалось создать пользователя");
+                        return;
+                    }
+
+                    AppUser user = new AppUser(
+                            firebaseUser.getUid(), data.email, data.name, null, FirebaseConfig.ROLE_USER);
+                    user.setSurname(data.surname);
+                    user.setAge(data.age);
+                    user.setCity(FirebaseConfig.CITY_BISHKEK);
+                    user.setDistrict(data.district);
+                    user.setAddress(data.address);
+                    user.setProfileComplete(true);
+
+                    mDatabase.child(FirebaseConfig.NODE_USERS).child(firebaseUser.getUid())
+                            .setValue(user)
+                            .addOnCompleteListener(dbTask -> {
+                                if (dbTask.isSuccessful()) {
+                                    // Публичный профиль для рейтинга (без приватных данных)
+                                    new FirebaseDataManager().updatePublicProfile(user);
+
+                                    // Письмо для подтверждения email
+                                    firebaseUser.sendEmailVerification();
+
+                                    saveToSharedPrefs(user);
+                                    callback.onSuccess(user);
+                                } else {
+                                    // Профиль не сохранился: удаляем аккаунт, чтобы email
+                                    // не остался занятым без данных
+                                    firebaseUser.delete();
+                                    callback.onError("Не удалось сохранить профиль. Попробуйте ещё раз");
+                                }
+                            });
                 });
     }
 
     /**
-     * Загрузить данные студента
+     * Отправить письмо для подтверждения email ещё раз.
      */
-    private void loadStudentData(String uid, AuthCallback callback) {
-        mDatabase.child("students").child(uid)
+    public void resendVerificationEmail(AuthCallback callback) {
+        FirebaseUser user = mAuth.getCurrentUser();
+        if (user == null) {
+            callback.onError("Сначала войдите в аккаунт");
+            return;
+        }
+        user.sendEmailVerification().addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                callback.onSuccess(null);
+            } else {
+                callback.onError(task.getException() != null ?
+                        task.getException().getMessage() : "Не удалось отправить письмо");
+            }
+        });
+    }
+
+    /**
+     * Загрузить данные пользователя.
+     * Если записи в users ещё нет, ищем её в старом узле students и переносим
+     * (роль "student" становится "user").
+     */
+    private void loadUserData(String uid, AuthCallback callback) {
+        mDatabase.child(FirebaseConfig.NODE_USERS).child(uid)
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        FirebaseStudent student = snapshot.getValue(FirebaseStudent.class);
-                        if (student != null) {
-                            // Сохраняем в SharedPrefs
-                            saveToSharedPrefs(student);
-
-                            // Обновляем время последнего входа
-                            updateLastLogin(uid);
-
-                            callback.onSuccess(student);
+                        AppUser user = snapshot.getValue(AppUser.class);
+                        if (user != null) {
+                            finishLogin(uid, user, callback);
                         } else {
-                            callback.onError("Пользователь не найден в базе");
+                            loadLegacyUser(uid, callback);
                         }
                     }
 
@@ -122,28 +166,91 @@ public class FirebaseAuthManager {
     }
 
     /**
+     * Старый узел students: переносим запись в users и продолжаем вход.
+     */
+    private void loadLegacyUser(String uid, AuthCallback callback) {
+        mDatabase.child(FirebaseConfig.NODE_LEGACY_STUDENTS).child(uid)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        AppUser legacy = snapshot.getValue(AppUser.class);
+                        if (legacy == null) {
+                            callback.onError("Пользователь не найден в базе");
+                            return;
+                        }
+                        legacy.setUid(uid);
+                        if (FirebaseConfig.ROLE_LEGACY_STUDENT.equals(legacy.getRole())) {
+                            legacy.setRole(FirebaseConfig.ROLE_USER);
+                        }
+                        mDatabase.child(FirebaseConfig.NODE_USERS).child(uid)
+                                .setValue(legacy)
+                                .addOnCompleteListener(task -> {
+                                    if (task.isSuccessful()) {
+                                        finishLogin(uid, legacy, callback);
+                                    } else {
+                                        callback.onError("Не удалось перенести данные пользователя");
+                                    }
+                                });
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        // Старый узел закрыт правилами, значит записи нет и здесь
+                        callback.onError("Пользователь не найден в базе");
+                    }
+                });
+    }
+
+    /**
+     * Общая часть успешного входа.
+     */
+    private void finishLogin(String uid, AppUser user, AuthCallback callback) {
+        user.setUid(uid); // в старых записях поле uid может отсутствовать
+
+        // Сохраняем в SharedPrefs
+        saveToSharedPrefs(user);
+
+        // Обновляем время последнего входа
+        updateLastLogin(uid);
+
+        // Публичный профиль для рейтинга: создаём/обновляем при каждом входе.
+        // Админ при входе переносит старые данные (students -> users)
+        // и создаёт публичные профили всем существующим пользователям.
+        FirebaseDataManager dataManager = new FirebaseDataManager();
+        if (user.isAdmin()) {
+            dataManager.migrateLegacyStudents();
+            dataManager.migratePublicProfiles();
+        } else {
+            dataManager.updatePublicProfile(user);
+        }
+
+        callback.onSuccess(user);
+    }
+
+    /**
      * Обновить время последнего входа
      */
     private void updateLastLogin(String uid) {
-        mDatabase.child("students").child(uid).child("lastLoginDate")
+        mDatabase.child(FirebaseConfig.NODE_USERS).child(uid).child("lastLoginDate")
                 .setValue(System.currentTimeMillis());
     }
 
     /**
      * Сохранить в SharedPreferences
      */
-    private void saveToSharedPrefs(FirebaseStudent student) {
+    private void saveToSharedPrefs(AppUser user) {
         SharedPrefsManager prefsManager = new SharedPrefsManager(context);
         prefsManager.saveStudentData(
                 0, // id не нужен для Firebase
-                student.getName(),
-                student.getClassName(),
-                student.getPoints(),
-                student.getLevel()
+                user.getFullName(),
+                user.getPlaceLabel(),
+                user.getPoints(),
+                user.getLevel()
         );
-        prefsManager.saveFirebaseUid(student.getUid());
-        prefsManager.saveEmail(student.getEmail());
-        prefsManager.saveRole(student.getRole());
+        prefsManager.saveFirebaseUid(user.getUid());
+        prefsManager.saveEmail(user.getEmail());
+        prefsManager.saveRole(user.getRole());
+        prefsManager.saveDistrict(user.getDistrict());
     }
 
     /**

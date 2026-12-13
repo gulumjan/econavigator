@@ -6,20 +6,27 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.econavigator.R;
-import com.example.econavigator.models.FirebaseStudent;
+import com.example.econavigator.models.AppUser;
 
 import java.util.List;
 
 public class LeaderboardAdapter extends RecyclerView.Adapter<LeaderboardAdapter.ViewHolder> {
 
     private Context context;
-    private List<FirebaseStudent> studentList;
+    private List<AppUser> studentList;
+    private String currentUid; // чтобы подсветить строку самого пользователя
 
-    public LeaderboardAdapter(Context context, List<FirebaseStudent> studentList) {
+    public LeaderboardAdapter(Context context, List<AppUser> studentList) {
+        this(context, studentList, null);
+    }
+
+    public LeaderboardAdapter(Context context, List<AppUser> studentList, String currentUid) {
         this.context = context;
         this.studentList = studentList;
+        this.currentUid = currentUid;
     }
 
     @NonNull
@@ -31,11 +38,22 @@ public class LeaderboardAdapter extends RecyclerView.Adapter<LeaderboardAdapter.
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        FirebaseStudent student = studentList.get(position);
+        AppUser student = studentList.get(position);
 
-        holder.tvPosition.setText(String.valueOf(position + 1));
-        holder.tvName.setText(student.getName());
-        holder.tvClass.setText(student.getClassName());
+        // Медали для первой тройки
+        if (position == 0) holder.tvPosition.setText("🥇");
+        else if (position == 1) holder.tvPosition.setText("🥈");
+        else if (position == 2) holder.tvPosition.setText("🥉");
+        else holder.tvPosition.setText(String.valueOf(position + 1));
+
+        boolean isMe = currentUid != null && !currentUid.isEmpty()
+                && currentUid.equals(student.getUid());
+        holder.tvName.setText(isMe ? student.getName() + " (вы)" : student.getName());
+        holder.card.setCardBackgroundColor(context.getResources().getColor(
+                isMe ? R.color.primary_light : R.color.surface, context.getTheme()));
+
+        String place = student.getPlaceLabel();
+        holder.tvClass.setText(place.isEmpty() ? "Бишкек" : place);
         holder.tvPoints.setText(student.getPoints() + " баллов");
         holder.tvLevel.setText(student.getLevelTitle());
     }
@@ -46,10 +64,12 @@ public class LeaderboardAdapter extends RecyclerView.Adapter<LeaderboardAdapter.
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
+        CardView card;
         TextView tvPosition, tvName, tvClass, tvPoints, tvLevel;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
+            card = (CardView) itemView;
             tvPosition = itemView.findViewById(R.id.tv_position);
             tvName = itemView.findViewById(R.id.tv_name);
             tvClass = itemView.findViewById(R.id.tv_class);

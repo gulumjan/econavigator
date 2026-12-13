@@ -231,7 +231,7 @@ public class SearchGameActivity extends AppCompatActivity {
             @Override
             public void onSuccess(Boolean data) {
                 // Update student points
-                dataManager.updateStudentPoints(currentUid, finalScore, new FirebaseDataManager.DataCallback<Boolean>() {
+                dataManager.updateUserPoints(currentUid, finalScore, new FirebaseDataManager.DataCallback<Boolean>() {
                     @Override
                     public void onSuccess(Boolean success) {
                         // Update local SharedPreferences

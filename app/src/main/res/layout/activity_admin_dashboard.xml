@@ -65,7 +65,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Учеников"
+                        android:text="Пользователей"
                         android:textSize="12sp"
                         android:textColor="@android:color/white" />
 
@@ -174,57 +174,6 @@
             android:layout_marginBottom="12dp" />
 
         <androidx.cardview.widget.CardView
-            android:id="@+id/card_add_student"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="2dp"
-            android:layout_marginBottom="12dp"
-            android:foreground="?android:attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:padding="20dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="➕"
-                    android:textSize="32sp"
-                    android:layout_marginEnd="16dp" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Добавить ученика"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/text" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Регистрация нового ученика"
-                        android:textSize="14sp"
-                        android:textColor="@color/text_secondary" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-        </androidx.cardview.widget.CardView>
-
-        <androidx.cardview.widget.CardView
             android:id="@+id/card_view_all_students"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -257,7 +206,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Все ученики"
+                        android:text="Все пользователи"
                         android:textSize="18sp"
                         android:textStyle="bold"
                         android:textColor="@color/text" />
@@ -265,7 +214,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Просмотр списка всех учеников"
+                        android:text="Просмотр списка всех пользователей"
                         android:textSize="14sp"
                         android:textColor="@color/text_secondary" />
 
@@ -316,7 +265,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Статистика по уровням и классам"
+                        android:text="Статистика по уровням и районам"
                         android:textSize="14sp"
                         android:textColor="@color/text_secondary" />
 
@@ -330,7 +279,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🏆 Топ-10 учеников"
+            android:text="🏆 Топ-10 пользователей"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="@color/text"
