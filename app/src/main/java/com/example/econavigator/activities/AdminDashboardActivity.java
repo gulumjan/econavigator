@@ -14,7 +14,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.econavigator.R;
 import com.example.econavigator.firebase.FirebaseAuthManager;
 import com.example.econavigator.firebase.FirebaseDataManager;
-import com.example.econavigator.models.FirebaseStudent;
+import com.example.econavigator.models.AppUser;
+import com.example.econavigator.utils.FirebaseConfig;
 import com.example.econavigator.adapters.LeaderboardAdapter;
 
 import java.util.ArrayList;
@@ -23,13 +24,13 @@ import java.util.List;
 public class AdminDashboardActivity extends AppCompatActivity {
 
     private TextView tvTotalStudents, tvTotalPoints, tvAveragePoints;
-    private CardView cardAddStudent, cardViewAllStudents, cardStatistics;
+    private CardView cardViewAllStudents, cardStatistics;
     private RecyclerView rvTopStudents;
 
     private FirebaseDataManager dataManager;
     private FirebaseAuthManager authManager;
     private LeaderboardAdapter adapter;
-    private List<FirebaseStudent> studentList;
+    private List<AppUser> studentList;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,7 +46,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         authManager = new FirebaseAuthManager(this);
 
         loadStatistics();
-        loadTopStudents();
+        loadTopUsers();
     }
 
     private void initViews() {
@@ -53,7 +54,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
         tvTotalPoints = findViewById(R.id.tv_total_points);
         tvAveragePoints = findViewById(R.id.tv_average_points);
 
-        cardAddStudent = findViewById(R.id.card_add_student);
         cardViewAllStudents = findViewById(R.id.card_view_all_students);
         cardStatistics = findViewById(R.id.card_statistics);
 
@@ -65,19 +65,18 @@ public class AdminDashboardActivity extends AppCompatActivity {
         rvTopStudents.setAdapter(adapter);
 
         // Listeners
-        cardAddStudent.setOnClickListener(v -> openRegisterActivity());
         cardViewAllStudents.setOnClickListener(v -> showAllStudents());
         cardStatistics.setOnClickListener(v -> showDetailedStatistics());
     }
 
     private void loadStatistics() {
-        dataManager.getAllStudents(new FirebaseDataManager.ListCallback<FirebaseStudent>() {
+        dataManager.getAllUsers(new FirebaseDataManager.ListCallback<AppUser>() {
             @Override
-            public void onSuccess(List<FirebaseStudent> dataList) {
+            public void onSuccess(List<AppUser> dataList) {
                 int totalStudents = dataList.size();
                 int totalPoints = 0;
 
-                for (FirebaseStudent student : dataList) {
+                for (AppUser student : dataList) {
                     totalPoints += student.getPoints();
                 }
 
@@ -97,10 +96,10 @@ public class AdminDashboardActivity extends AppCompatActivity {
         });
     }
 
-    private void loadTopStudents() {
-        dataManager.getTopStudents(10, new FirebaseDataManager.ListCallback<FirebaseStudent>() {
+    private void loadTopUsers() {
+        dataManager.getTopUsers(10, new FirebaseDataManager.ListCallback<AppUser>() {
             @Override
-            public void onSuccess(List<FirebaseStudent> dataList) {
+            public void onSuccess(List<AppUser> dataList) {
                 studentList.clear();
                 studentList.addAll(dataList);
                 adapter.notifyDataSetChanged();
@@ -115,27 +114,23 @@ public class AdminDashboardActivity extends AppCompatActivity {
         });
     }
 
-    private void openRegisterActivity() {
-        Intent intent = new Intent(this, RegisterActivity.class);
-        startActivity(intent);
-    }
-
     private void showAllStudents() {
-        dataManager.getAllStudents(new FirebaseDataManager.ListCallback<FirebaseStudent>() {
+        dataManager.getAllUsers(new FirebaseDataManager.ListCallback<AppUser>() {
             @Override
-            public void onSuccess(List<FirebaseStudent> dataList) {
-                // Создаём диалог со списком всех учеников
+            public void onSuccess(List<AppUser> dataList) {
+                // Создаём диалог со списком всех пользователей
                 String[] studentNames = new String[dataList.size()];
                 for (int i = 0; i < dataList.size(); i++) {
-                    FirebaseStudent student = dataList.get(i);
-                    studentNames[i] = String.format("%s (%s) - %d баллов",
-                            student.getName(),
-                            student.getClassName(),
+                    AppUser student = dataList.get(i);
+                    String place = student.getPlaceLabel();
+                    studentNames[i] = String.format("%s%s - %d баллов",
+                            student.getFullName(),
+                            place.isEmpty() ? "" : " (" + place + ")",
                             student.getPoints());
                 }
 
                 new AlertDialog.Builder(AdminDashboardActivity.this)
-                        .setTitle("Все ученики (" + dataList.size() + ")")
+                        .setTitle("Все пользователи (" + dataList.size() + ")")
                         .setItems(studentNames, (dialog, which) -> {
                             showStudentDetails(dataList.get(which));
                         })
@@ -152,16 +147,18 @@ public class AdminDashboardActivity extends AppCompatActivity {
         });
     }
 
-    private void showStudentDetails(FirebaseStudent student) {
+    private void showStudentDetails(AppUser student) {
         String details = String.format(
                 "Имя: %s\n" +
-                        "Класс: %s\n" +
+                        "Район: %s\n" +
+                        "Возраст: %s\n" +
                         "Email: %s\n" +
                         "Баллы: %d\n" +
                         "Уровень: %d (%s)\n" +
                         "Дата регистрации: %s",
-                student.getName(),
-                student.getClassName(),
+                student.getFullName(),
+                student.getPlaceLabel().isEmpty() ? "не указан" : student.getPlaceLabel(),
+                student.getAge() > 0 ? String.valueOf(student.getAge()) : "не указан",
                 student.getEmail(),
                 student.getPoints(),
                 student.getLevel(),
@@ -171,7 +168,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         );
 
         new AlertDialog.Builder(this)
-                .setTitle("Информация об ученике")
+                .setTitle("Информация о пользователе")
                 .setMessage(details)
                 .setPositiveButton("Закрыть", null)
                 .setNegativeButton("Удалить", (dialog, which) -> {
@@ -180,26 +177,26 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void confirmDeleteStudent(FirebaseStudent student) {
+    private void confirmDeleteStudent(AppUser student) {
         new AlertDialog.Builder(this)
-                .setTitle("Удаление ученика")
+                .setTitle("Удаление пользователя")
                 .setMessage("Вы уверены, что хотите удалить " + student.getName() + "?")
                 .setPositiveButton("Да, удалить", (dialog, which) -> {
-                    deleteStudent(student.getUid());
+                    deleteUser(student.getUid());
                 })
                 .setNegativeButton("Отмена", null)
                 .show();
     }
 
-    private void deleteStudent(String uid) {
-        dataManager.deleteStudent(uid, new FirebaseDataManager.DataCallback<Boolean>() {
+    private void deleteUser(String uid) {
+        dataManager.deleteUser(uid, new FirebaseDataManager.DataCallback<Boolean>() {
             @Override
             public void onSuccess(Boolean data) {
                 Toast.makeText(AdminDashboardActivity.this,
-                        "Ученик удалён",
+                        "Пользователь удалён",
                         Toast.LENGTH_SHORT).show();
                 loadStatistics();
-                loadTopStudents();
+                loadTopUsers();
             }
 
             @Override
@@ -212,45 +209,52 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void showDetailedStatistics() {
-        dataManager.getAllStudents(new FirebaseDataManager.ListCallback<FirebaseStudent>() {
+        dataManager.getAllUsers(new FirebaseDataManager.ListCallback<AppUser>() {
             @Override
-            public void onSuccess(List<FirebaseStudent> dataList) {
-                // Подсчитываем статистику по уровням
-                int[] levelCounts = new int[6]; // 0-5 уровни
-                int[] classCounts = new int[7]; // 5-11 классы
+            public void onSuccess(List<AppUser> dataList) {
+                // Подсчитываем статистику по уровням и районам
+                int[] levelCounts = new int[6]; // индексы 1-5 — уровни
+                String[] districts = FirebaseConfig.DISTRICTS_BISHKEK;
+                int[] districtCounts = new int[districts.length];
+                int noDistrict = 0;
 
-                for (FirebaseStudent student : dataList) {
-                    levelCounts[student.getLevel()]++;
+                for (AppUser user : dataList) {
+                    int level = user.getLevel();
+                    if (level >= 1 && level <= 5) {
+                        levelCounts[level]++;
+                    }
 
-                    // Подсчёт по классам (упрощенно)
-                    String className = student.getClassName();
-                    if (className.startsWith("5")) classCounts[0]++;
-                    else if (className.startsWith("6")) classCounts[1]++;
-                    else if (className.startsWith("7")) classCounts[2]++;
-                    else if (className.startsWith("8")) classCounts[3]++;
-                    else if (className.startsWith("9")) classCounts[4]++;
-                    else if (className.startsWith("10")) classCounts[5]++;
-                    else if (className.startsWith("11")) classCounts[6]++;
+                    String district = user.getDistrict();
+                    boolean counted = false;
+                    if (district != null) {
+                        for (int i = 0; i < districts.length; i++) {
+                            if (districts[i].equals(district)) {
+                                districtCounts[i]++;
+                                counted = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!counted) {
+                        noDistrict++;
+                    }
                 }
 
-                String stats = "📊 Статистика по уровням:\n\n" +
-                        "🌱 Новичок: " + levelCounts[1] + "\n" +
-                        "🌿 Юный эколог: " + levelCounts[2] + "\n" +
-                        "🍀 Защитник природы: " + levelCounts[3] + "\n" +
-                        "🌳 Эко-воин: " + levelCounts[4] + "\n" +
-                        "⭐ Эко-герой: " + levelCounts[5] + "\n\n" +
-                        "📚 По классам:\n\n" +
-                        "5 класс: " + classCounts[0] + "\n" +
-                        "6 класс: " + classCounts[1] + "\n" +
-                        "7 класс: " + classCounts[2] + "\n" +
-                        "8 класс: " + classCounts[3] + "\n" +
-                        "9 класс: " + classCounts[4] + "\n" +
-                        "10 класс: " + classCounts[5] + "\n" +
-                        "11 класс: " + classCounts[6];
+                StringBuilder stats = new StringBuilder("📊 Статистика по уровням:\n\n")
+                        .append("🌱 Новичок: ").append(levelCounts[1]).append("\n")
+                        .append("🌿 Юный эколог: ").append(levelCounts[2]).append("\n")
+                        .append("🍀 Защитник природы: ").append(levelCounts[3]).append("\n")
+                        .append("🌳 Эко-воин: ").append(levelCounts[4]).append("\n")
+                        .append("⭐ Эко-герой: ").append(levelCounts[5]).append("\n\n")
+                        .append("📍 По районам Бишкека:\n\n");
+                for (int i = 0; i < districts.length; i++) {
+                    stats.append(districts[i]).append(": ").append(districtCounts[i]).append("\n");
+                }
+                stats.append("Район не указан: ").append(noDistrict);
 
                 new AlertDialog.Builder(AdminDashboardActivity.this)
                         .setTitle("Детальная статистика")
-                        .setMessage(stats)
+                        .setMessage(stats.toString())
                         .setPositiveButton("Закрыть", null)
                         .show();
             }
@@ -276,7 +280,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         if (id == R.id.action_refresh) {
             loadStatistics();
-            loadTopStudents();
+            loadTopUsers();
             Toast.makeText(this, "Обновлено", Toast.LENGTH_SHORT).show();
             return true;
         } else if (id == R.id.action_logout) {
@@ -307,6 +311,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
         super.onResume();
         // Обновляем данные при возврате на экран
         loadStatistics();
-        loadTopStudents();
+        loadTopUsers();
     }
 }

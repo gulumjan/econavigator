@@ -4,7 +4,7 @@ import android.app.Application;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import com.example.econavigator.models.FirebaseStudent;
+import com.example.econavigator.models.AppUser;
 import com.example.econavigator.firebase.FirebaseDataManager;
 
 import java.util.List;
@@ -12,14 +12,14 @@ import java.util.List;
 /**
  * ViewModel для управления данными студентов
  */
-public class StudentViewModel extends AndroidViewModel {
+public class UserViewModel extends AndroidViewModel {
 
     private FirebaseDataManager dataManager;
-    private MutableLiveData<FirebaseStudent> currentStudent;
-    private MutableLiveData<List<FirebaseStudent>> topStudents;
+    private MutableLiveData<AppUser> currentStudent;
+    private MutableLiveData<List<AppUser>> topStudents;
     private MutableLiveData<String> errorMessage;
 
-    public StudentViewModel(Application application) {
+    public UserViewModel(Application application) {
         super(application);
         dataManager = new FirebaseDataManager();
         currentStudent = new MutableLiveData<>();
@@ -29,11 +29,11 @@ public class StudentViewModel extends AndroidViewModel {
 
     // ==================== GETTERS ====================
 
-    public LiveData<FirebaseStudent> getCurrentStudent() {
+    public LiveData<AppUser> getCurrentUser() {
         return currentStudent;
     }
 
-    public LiveData<List<FirebaseStudent>> getTopStudents() {
+    public LiveData<List<AppUser>> getTopUsers() {
         return topStudents;
     }
 
@@ -46,10 +46,10 @@ public class StudentViewModel extends AndroidViewModel {
     /**
      * Загрузить данные студента
      */
-    public void loadStudent(String uid) {
-        dataManager.getStudent(uid, new FirebaseDataManager.DataCallback<FirebaseStudent>() {
+    public void loadUser(String uid) {
+        dataManager.getUser(uid, new FirebaseDataManager.DataCallback<AppUser>() {
             @Override
-            public void onSuccess(FirebaseStudent student) {
+            public void onSuccess(AppUser student) {
                 currentStudent.postValue(student);
             }
 
@@ -63,10 +63,10 @@ public class StudentViewModel extends AndroidViewModel {
     /**
      * Загрузить топ студентов
      */
-    public void loadTopStudents(int limit) {
-        dataManager.getTopStudents(limit, new FirebaseDataManager.ListCallback<FirebaseStudent>() {
+    public void loadTopUsers(int limit) {
+        dataManager.getTopUsers(limit, new FirebaseDataManager.ListCallback<AppUser>() {
             @Override
-            public void onSuccess(List<FirebaseStudent> dataList) {
+            public void onSuccess(List<AppUser> dataList) {
                 topStudents.postValue(dataList);
             }
 
@@ -81,11 +81,11 @@ public class StudentViewModel extends AndroidViewModel {
      * Обновить баллы студента
      */
     public void updatePoints(String uid, int pointsToAdd) {
-        dataManager.updateStudentPoints(uid, pointsToAdd, new FirebaseDataManager.DataCallback<Boolean>() {
+        dataManager.updateUserPoints(uid, pointsToAdd, new FirebaseDataManager.DataCallback<Boolean>() {
             @Override
             public void onSuccess(Boolean success) {
                 // Перезагружаем данные студента
-                loadStudent(uid);
+                loadUser(uid);
             }
 
             @Override

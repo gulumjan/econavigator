@@ -1,10 +1,12 @@
 package com.example.econavigator.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
@@ -13,19 +15,22 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.econavigator.R;
 import com.example.econavigator.firebase.FirebaseAuthManager;
-import com.example.econavigator.models.FirebaseStudent;
-import com.example.econavigator.utils.PasswordGenerator;
+import com.example.econavigator.models.AppUser;
+import com.example.econavigator.utils.FirebaseConfig;
 
+/**
+ * Самостоятельная регистрация пользователя по email и паролю.
+ */
 public class RegisterActivity extends AppCompatActivity {
 
-    private EditText etName, etEmail;
-    private Spinner spinnerClass;
-    private TextView tvGeneratedPassword;
-    private Button btnGeneratePassword, btnRegister, btnBack;
+    private EditText etName, etSurname, etAge, etAddress, etEmail, etPassword, etPasswordConfirm;
+    private Spinner spinnerDistrict;
+    private CheckBox cbConsent;
+    private Button btnRegister;
+    private TextView tvLoginLink;
     private ProgressBar progressBar;
 
     private FirebaseAuthManager authManager;
-    private String generatedPassword = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,78 +38,106 @@ public class RegisterActivity extends AppCompatActivity {
         setContentView(R.layout.activity_register);
 
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("Регистрация ученика");
+            getSupportActionBar().hide();
         }
 
         initViews();
-        setupClassSpinner();
+        setupDistrictSpinner();
         authManager = new FirebaseAuthManager(this);
     }
 
     private void initViews() {
         etName = findViewById(R.id.et_name);
+        etSurname = findViewById(R.id.et_surname);
+        etAge = findViewById(R.id.et_age);
+        etAddress = findViewById(R.id.et_address);
         etEmail = findViewById(R.id.et_email);
-        spinnerClass = findViewById(R.id.spinner_class);
-        tvGeneratedPassword = findViewById(R.id.tv_generated_password);
-        btnGeneratePassword = findViewById(R.id.btn_generate_password);
+        etPassword = findViewById(R.id.et_password);
+        etPasswordConfirm = findViewById(R.id.et_password_confirm);
+        spinnerDistrict = findViewById(R.id.spinner_district);
+        cbConsent = findViewById(R.id.cb_consent);
         btnRegister = findViewById(R.id.btn_register);
-        btnBack = findViewById(R.id.btn_back);
+        tvLoginLink = findViewById(R.id.tv_login_link);
         progressBar = findViewById(R.id.progress_bar);
 
-        btnGeneratePassword.setOnClickListener(v -> generatePassword());
-        btnRegister.setOnClickListener(v -> registerStudent());
-        btnBack.setOnClickListener(v -> finish());
+        btnRegister.setOnClickListener(v -> registerUser());
+        tvLoginLink.setOnClickListener(v -> finish());
     }
 
-    private void setupClassSpinner() {
-        String[] classes = {
-                "5А", "5Б", "5В", "5Г",
-                "6А", "6Б", "6В", "6Г",
-                "7А", "7Б", "7В", "7Г",
-                "8А", "8Б", "8В", "8Г",
-                "9А", "9Б", "9В", "9Г",
-                "10А", "10Б", "10В",
-                "11А", "11Б", "11В"
-        };
+    private void setupDistrictSpinner() {
+        String[] districts = FirebaseConfig.DISTRICTS_BISHKEK;
+        String[] items = new String[districts.length + 1];
+        items[0] = "Выберите район";
+        System.arraycopy(districts, 0, items, 1, districts.length);
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_spinner_item,
-                classes
-        );
+                this, android.R.layout.simple_spinner_item, items);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerClass.setAdapter(adapter);
+        spinnerDistrict.setAdapter(adapter);
     }
 
-    private void generatePassword() {
-        String studentName = etName.getText().toString().trim();
+    private void registerUser() {
+        String name = etName.getText().toString().trim();
+        String surname = etSurname.getText().toString().trim();
+        String ageText = etAge.getText().toString().trim();
+        String address = etAddress.getText().toString().trim();
+        String email = etEmail.getText().toString().trim();
+        String password = etPassword.getText().toString();
+        String passwordConfirm = etPasswordConfirm.getText().toString();
 
-        if (TextUtils.isEmpty(studentName)) {
-            // Генерируем простой пароль
-            generatedPassword = PasswordGenerator.generateSimplePassword(8);
-        } else {
-            // Генерируем на основе имени
-            generatedPassword = PasswordGenerator.generateStudentPassword(studentName);
+        // ---- Валидация (границы совпадают с правилами базы) ----
+        if (TextUtils.isEmpty(name)) {
+            etName.setError("Введите имя");
+            etName.requestFocus();
+            return;
+        }
+        if (name.length() > 50) {
+            etName.setError("Не больше 50 символов");
+            etName.requestFocus();
+            return;
         }
 
-        tvGeneratedPassword.setText("Пароль: " + generatedPassword);
-        tvGeneratedPassword.setVisibility(View.VISIBLE);
+        if (TextUtils.isEmpty(surname)) {
+            etSurname.setError("Введите фамилию");
+            etSurname.requestFocus();
+            return;
+        }
+        if (surname.length() > 50) {
+            etSurname.setError("Не больше 50 символов");
+            etSurname.requestFocus();
+            return;
+        }
 
-        // Показываем силу пароля
-        int strength = PasswordGenerator.checkPasswordStrength(generatedPassword);
-        String strengthText = PasswordGenerator.getPasswordStrengthText(strength);
-        Toast.makeText(this, "Надёжность: " + strengthText, Toast.LENGTH_SHORT).show();
-    }
+        int age;
+        try {
+            age = Integer.parseInt(ageText);
+        } catch (NumberFormatException e) {
+            etAge.setError("Введите возраст числом");
+            etAge.requestFocus();
+            return;
+        }
+        if (age < FirebaseConfig.MIN_AGE || age > FirebaseConfig.MAX_AGE) {
+            etAge.setError("Возраст от " + FirebaseConfig.MIN_AGE + " до " + FirebaseConfig.MAX_AGE);
+            etAge.requestFocus();
+            return;
+        }
 
-    private void registerStudent() {
-        String name = etName.getText().toString().trim();
-        String email = etEmail.getText().toString().trim();
-        String className = spinnerClass.getSelectedItem().toString();
+        int districtPosition = spinnerDistrict.getSelectedItemPosition();
+        if (districtPosition == 0) {
+            Toast.makeText(this, "Выберите район Бишкека", Toast.LENGTH_SHORT).show();
+            spinnerDistrict.requestFocus();
+            return;
+        }
+        String district = FirebaseConfig.DISTRICTS_BISHKEK[districtPosition - 1];
 
-        // Валидация
-        if (TextUtils.isEmpty(name)) {
-            etName.setError("Введите имя ученика");
-            etName.requestFocus();
+        if (address.length() < 3) {
+            etAddress.setError("Введите улицу и дом");
+            etAddress.requestFocus();
+            return;
+        }
+        if (address.length() > 150) {
+            etAddress.setError("Не больше 150 символов");
+            etAddress.requestFocus();
             return;
         }
 
@@ -113,106 +146,90 @@ public class RegisterActivity extends AppCompatActivity {
             etEmail.requestFocus();
             return;
         }
-
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             etEmail.setError("Неверный формат email");
             etEmail.requestFocus();
             return;
         }
 
-        if (TextUtils.isEmpty(generatedPassword)) {
-            Toast.makeText(this, "Сгенерируйте пароль", Toast.LENGTH_SHORT).show();
+        if (password.length() < 6) {
+            etPassword.setError("Пароль должен быть минимум 6 символов");
+            etPassword.requestFocus();
+            return;
+        }
+        if (!password.equals(passwordConfirm)) {
+            etPasswordConfirm.setError("Пароли не совпадают");
+            etPasswordConfirm.requestFocus();
             return;
         }
 
-        // Показываем прогресс
+        if (!cbConsent.isChecked()) {
+            Toast.makeText(this,
+                    "Нужно согласие с условиями и политикой конфиденциальности",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // ---- Регистрация ----
+        FirebaseAuthManager.RegistrationData data = new FirebaseAuthManager.RegistrationData();
+        data.email = email;
+        data.password = password;
+        data.name = name;
+        data.surname = surname;
+        data.age = age;
+        data.district = district;
+        data.address = address;
+
         showLoading(true);
 
-        // Регистрация через Firebase
-        authManager.registerStudent(email, generatedPassword, name, className,
-                new FirebaseAuthManager.AuthCallback() {
-                    @Override
-                    public void onSuccess(FirebaseStudent student) {
-                        showLoading(false);
-                        showSuccessDialog(student);
-                    }
+        authManager.registerUser(data, new FirebaseAuthManager.AuthCallback() {
+            @Override
+            public void onSuccess(AppUser user) {
+                showLoading(false);
+                Toast.makeText(RegisterActivity.this,
+                        "Добро пожаловать, " + user.getName() + "! 🌱\n"
+                                + "Мы отправили письмо для подтверждения на " + user.getEmail(),
+                        Toast.LENGTH_LONG).show();
 
-                    @Override
-                    public void onError(String error) {
-                        showLoading(false);
+                Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+            }
 
-                        String errorMessage;
-                        if (error.contains("email address is already in use")) {
-                            errorMessage = "Этот email уже зарегистрирован";
-                        } else if (error.contains("network error")) {
-                            errorMessage = "Проверьте подключение к интернету";
-                        } else {
-                            errorMessage = "Ошибка регистрации: " + error;
-                        }
+            @Override
+            public void onError(String error) {
+                showLoading(false);
 
-                        Toast.makeText(RegisterActivity.this, errorMessage, Toast.LENGTH_LONG).show();
-                    }
-                });
-    }
-
-    private void showSuccessDialog(FirebaseStudent student) {
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
-        builder.setTitle("✅ Ученик зарегистрирован!");
-
-        String message = String.format(
-                "Имя: %s\n" +
-                        "Класс: %s\n" +
-                        "Email: %s\n" +
-                        "Пароль: %s\n\n" +
-                        "⚠️ ВАЖНО: Сохраните эти данные и отправьте ученику!",
-                student.getName(),
-                student.getClassName(),
-                student.getEmail(),
-                generatedPassword
-        );
-
-        builder.setMessage(message);
-
-        builder.setPositiveButton("Скопировать данные", (dialog, which) -> {
-            // Копируем в буфер обмена
-            android.content.ClipboardManager clipboard =
-                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            android.content.ClipData clip = android.content.ClipData.newPlainText(
-                    "Данные ученика",
-                    String.format("Email: %s\nПароль: %s", student.getEmail(), generatedPassword)
-            );
-            clipboard.setPrimaryClip(clip);
-
-            Toast.makeText(RegisterActivity.this,
-                    "Данные скопированы в буфер обмена",
-                    Toast.LENGTH_SHORT).show();
-
-            // Очищаем форму для нового ученика
-            clearForm();
+                String message;
+                if (error.contains("email address is already in use")) {
+                    message = "Этот email уже зарегистрирован. Попробуйте войти";
+                } else if (error.contains("badly formatted")) {
+                    message = "Неверный формат email";
+                } else if (error.contains("password") && error.contains("weak")) {
+                    message = "Слишком простой пароль";
+                } else if (error.contains("network")) {
+                    message = "Проверьте подключение к интернету";
+                } else {
+                    message = "Ошибка регистрации: " + error;
+                }
+                Toast.makeText(RegisterActivity.this, message, Toast.LENGTH_LONG).show();
+            }
         });
-
-        builder.setNegativeButton("Закрыть", (dialog, which) -> {
-            clearForm();
-        });
-
-        builder.setCancelable(false);
-        builder.show();
-    }
-
-    private void clearForm() {
-        etName.setText("");
-        etEmail.setText("");
-        tvGeneratedPassword.setVisibility(View.GONE);
-        generatedPassword = "";
-        spinnerClass.setSelection(0);
     }
 
     private void showLoading(boolean show) {
         progressBar.setVisibility(show ? View.VISIBLE : View.GONE);
         btnRegister.setEnabled(!show);
-        btnGeneratePassword.setEnabled(!show);
+        tvLoginLink.setEnabled(!show);
         etName.setEnabled(!show);
+        etSurname.setEnabled(!show);
+        etAge.setEnabled(!show);
+        etAddress.setEnabled(!show);
         etEmail.setEnabled(!show);
-        spinnerClass.setEnabled(!show);
+        etPassword.setEnabled(!show);
+        etPasswordConfirm.setEnabled(!show);
+        spinnerDistrict.setEnabled(!show);
+        cbConsent.setEnabled(!show);
     }
 }

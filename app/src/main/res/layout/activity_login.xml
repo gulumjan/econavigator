@@ -28,15 +28,7 @@
             android:textSize="32sp"
             android:textStyle="bold"
             android:textColor="@android:color/white"
-            android:layout_marginTop="16dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="ISIT Эрудит"
-            android:textSize="16sp"
-            android:textColor="@android:color/white"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:layout_marginBottom="40dp" />
 
         <!-- Login Card -->
@@ -125,6 +117,21 @@
                     android:textStyle="bold"
                     android:backgroundTint="@color/primary"
                     android:padding="16dp" />
+
+                <!-- Register link -->
+                <TextView
+                    android:id="@+id/tv_register"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="16dp"
+                    android:padding="8dp"
+                    android:text="Нет аккаунта? Создать"
+                    android:textColor="@color/primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true" />
 
             </LinearLayout>
 

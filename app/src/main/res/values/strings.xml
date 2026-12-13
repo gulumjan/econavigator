@@ -16,7 +16,7 @@
     <string name="login_button">Войти</string>
     <string name="forgot_password">Забыли пароль?</string>
     <string name="register_title">Регистрация</string>
-    <string name="name_hint">Имя ученика</string>
+    <string name="name_hint">Имя</string>
     <string name="class_hint">Класс</string>
     <string name="generate_password">Сгенерировать пароль</string>
     <string name="register_button">Зарегистрировать</string>
@@ -27,23 +27,23 @@
     <string name="error_invalid_email">Неверный формат email</string>
     <string name="error_empty_password">Введите пароль</string>
     <string name="error_short_password">Пароль должен быть минимум 6 символов</string>
-    <string name="error_empty_name">Введите имя ученика</string>
+    <string name="error_empty_name">Введите имя</string>
 
     <!-- Messages -->
     <string name="welcome_message">Добро пожаловать, %s!</string>
-    <string name="student_registered">Ученик зарегистрирован!</string>
+    <string name="student_registered">Пользователь зарегистрирован!</string>
     <string name="password_reset_sent">Письмо для сброса пароля отправлено</string>
     <string name="logout_confirm">Вы уверены, что хотите выйти?</string>
 
     <!-- Admin -->
     <string name="admin_dashboard">Админ-панель</string>
-    <string name="total_students">Учеников</string>
+    <string name="total_students">Пользователей</string>
     <string name="total_points">Всего баллов</string>
     <string name="average_points">Средние</string>
-    <string name="add_student">Добавить ученика</string>
-    <string name="view_all_students">Все ученики</string>
+    <string name="add_student">Добавить пользователя</string>
+    <string name="view_all_students">Все пользователи</string>
     <string name="detailed_statistics">Детальная статистика</string>
-    <string name="top_students">Топ-10 учеников</string>
+    <string name="top_students">Топ-10 пользователей</string>
 
     <!-- Home Screen -->
     <string name="welcome_message_home">Привет, Эко-герой!</string>
@@ -57,10 +57,6 @@
     <string name="level_3">🍀 Защитник природы</string>
     <string name="level_4">🌳 Эко-воин</string>
     <string name="level_5">⭐ Эко-герой</string>
-
-    <!-- School -->
-    <string name="school_name">ISIT Эрудит</string>
-    <string name="school_address">ул. 7 Апреля, 1/1, Бишкек</string>
 
     <!-- Games -->
     <string name="mini_games">Мини-игры</string>

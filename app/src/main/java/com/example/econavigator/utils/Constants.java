@@ -2,12 +2,6 @@ package com.example.econavigator.utils;
 
 public class Constants {
 
-    // School location (ISIT "Erudite")
-    public static final double SCHOOL_LATITUDE = 42.8746;
-    public static final double SCHOOL_LONGITUDE = 74.6122;
-    public static final String SCHOOL_NAME = "ISIT Эрудит";
-    public static final String SCHOOL_ADDRESS = "ул. 7 Апреля, 1/1, Бишкек";
-
     // Points system
     public static final int POINTS_BOTTLE = 10;
     public static final int POINTS_PAPER_KG = 20;
@@ -48,6 +42,7 @@ public class Constants {
     public static final String KEY_FIREBASE_UID = "firebase_uid";
     public static final String KEY_EMAIL = "email";
     public static final String KEY_ROLE = "role";
+    public static final String KEY_DISTRICT = "district";
 
     // Animation durations
     public static final int ANIMATION_DURATION_SHORT = 300;

@@ -91,6 +91,15 @@ public class SharedPrefsManager {
     /**
      * Сохранить роль (student или admin)
      */
+    public void saveDistrict(String district) {
+        editor.putString(Constants.KEY_DISTRICT, district);
+        editor.apply();
+    }
+
+    public String getDistrict() {
+        return sharedPreferences.getString(Constants.KEY_DISTRICT, "");
+    }
+
     public void saveRole(String role) {
         editor.putString(Constants.KEY_ROLE, role);
         editor.apply();
@@ -100,7 +109,7 @@ public class SharedPrefsManager {
      * Получить роль
      */
     public String getRole() {
-        return sharedPreferences.getString(Constants.KEY_ROLE, "student");
+        return sharedPreferences.getString(Constants.KEY_ROLE, "user");
     }
 
     /**
@@ -156,6 +165,7 @@ public class SharedPrefsManager {
         editor.remove(Constants.KEY_FIREBASE_UID);
         editor.remove(Constants.KEY_EMAIL);
         editor.remove(Constants.KEY_ROLE);
+        editor.remove(Constants.KEY_DISTRICT);
         editor.remove(Constants.KEY_STUDENT_NAME);
         editor.remove(Constants.KEY_STUDENT_CLASS);
         editor.remove(Constants.KEY_STUDENT_POINTS);

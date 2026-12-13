@@ -7,12 +7,10 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import com.example.econavigator.R;
-import com.example.econavigator.utils.Constants;
 
 public class MapFragment extends Fragment {
 
@@ -32,25 +30,17 @@ public class MapFragment extends Fragment {
 
 
     private void openInExternalMaps() {
-        // Создаем Intent для открытия карт
-        String uri = String.format("geo:%f,%f?q=%f,%f(%s)",
-                Constants.SCHOOL_LATITUDE,
-                Constants.SCHOOL_LONGITUDE,
-                Constants.SCHOOL_LATITUDE,
-                Constants.SCHOOL_LONGITUDE,
-                Constants.SCHOOL_NAME);
-
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
+        // Открываем Бишкек во внешнем приложении карт
+        Intent intent = new Intent(Intent.ACTION_VIEW,
+                Uri.parse("geo:0,0?q=" + Uri.encode("Бишкек")));
 
         // Проверяем, есть ли приложения для открытия карт
         if (intent.resolveActivity(requireActivity().getPackageManager()) != null) {
             startActivity(intent);
         } else {
             // Если нет - открываем в браузере
-            String browserUri = String.format("https://www.google.com/maps/search/?api=1&query=%f,%f",
-                    Constants.SCHOOL_LATITUDE,
-                    Constants.SCHOOL_LONGITUDE);
-            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(browserUri));
+            Intent browserIntent = new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode("Бишкек")));
             startActivity(browserIntent);
         }
     }

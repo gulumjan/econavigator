@@ -82,7 +82,7 @@ public class ProfileFragment extends Fragment {
         int level = prefsManager.getStudentLevel();
 
         tvProfileName.setText(name.isEmpty() ? "Эко-герой" : name);
-        tvProfileClass.setText(className.isEmpty() ? "5А" : className);
+        tvProfileClass.setText(className.isEmpty() ? "Бишкек" : className);
         tvProfilePoints.setText(points + " баллов");
 
         // Показываем уровень с эмодзи и названием

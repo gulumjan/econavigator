@@ -294,7 +294,7 @@ public class QuizGameActivity extends AppCompatActivity {
             @Override
             public void onSuccess(Boolean data) {
                 // Update student points
-                dataManager.updateStudentPoints(currentUid, score, new FirebaseDataManager.DataCallback<Boolean>() {
+                dataManager.updateUserPoints(currentUid, score, new FirebaseDataManager.DataCallback<Boolean>() {
                     @Override
                     public void onSuccess(Boolean success) {
                         // Update local SharedPreferences
